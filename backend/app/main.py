@@ -66,8 +66,8 @@ app = FastAPI(
     version="1.0.0",
     description="非诊断型康养服务工作辅助系统。医疗安全红线：本系统不用于疾病诊断或替代医生。",
     lifespan=lifespan,
-    docs_url="/api/docs",
-    openapi_url="/api/openapi.json",
+    docs_url="/docs",
+    openapi_url="/openapi.json",
 )
 
 app.add_middleware(

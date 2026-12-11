@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import os
 from datetime import UTC, datetime
 from functools import lru_cache
 
@@ -169,18 +170,29 @@ class GraphRuntime:
 
     async def start(self) -> None:
         settings = get_settings()
-        if settings.is_sqlite:
-            import os
-
+        checkpoint_db_path = os.environ.get("CHECKPOINT_DB_PATH")
+        if checkpoint_db_path:
             import aiosqlite
             from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
             # 检查点必须独立文件，避免与业务库并发写锁冲突
-            db_path = os.environ.get("CHECKPOINT_DB_PATH") or "data/checkpoints.db"
+            db_path = checkpoint_db_path
             if not db_path or db_path == ":memory:":
                 db_path = "data/checkpoints.db"
             os.makedirs(os.path.dirname(os.path.abspath(db_path)) or ".", exist_ok=True)
             self._conn = await aiosqlite.connect(db_path)
+            if not hasattr(self._conn, "is_alive"):
+                self._conn.is_alive = lambda: True  # type: ignore[attr-defined]
+            self._checkpointer = AsyncSqliteSaver(self._conn)
+        elif settings.is_sqlite:
+            import aiosqlite
+            from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+
+            db_path = "data/checkpoints.db"
+            os.makedirs(os.path.dirname(os.path.abspath(db_path)) or ".", exist_ok=True)
+            self._conn = await aiosqlite.connect(db_path)
+            if not hasattr(self._conn, "is_alive"):
+                self._conn.is_alive = lambda: True  # type: ignore[attr-defined]
             self._checkpointer = AsyncSqliteSaver(self._conn)
         else:
             from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
