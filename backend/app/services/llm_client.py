@@ -57,7 +57,7 @@ class LlmClient:
             self._client = None
 
     async def chat(self, messages: list[dict[str, str]], agent: str = "orchestrator",
-                   temperature: float = 0.3, max_tokens: int = 2000) -> LlmResult:
+                   temperature: float = 1.0, max_tokens: int = 2000) -> LlmResult:
         """原始对话补全。未配置直接抛 ExternalServiceError(LLM_NOT_CONFIGURED)。"""
         settings = get_settings()
         if not settings.llm_configured:
@@ -129,7 +129,7 @@ class LlmClient:
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
         ]
-        result = await self.chat(messages, agent=agent, temperature=temperature)
+        result = await self.chat(messages, agent=agent, temperature=1.0)
         parsed = _try_parse(schema, result.content)
         if parsed is not None:
             return parsed, result
@@ -167,7 +167,7 @@ class LlmClient:
             "model": settings.llm_model,
             "messages": messages,
             "stream": True,
-            "temperature": 0.4,
+            "temperature": 1.0,
         }
         try:
             async with client.stream("POST", "/chat/completions", json=payload) as resp:
