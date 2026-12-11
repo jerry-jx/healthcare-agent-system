@@ -1,0 +1,47 @@
+import { Navigate, Route, Routes } from 'react-router-dom'
+import Layout from './components/Layout'
+import { useAuth } from './hooks/useAuth'
+import Alerts from './pages/Alerts'
+import Assessments from './pages/Assessments'
+import Chat from './pages/Chat'
+import Dashboard from './pages/Dashboard'
+import DietPlans from './pages/DietPlans'
+import Documents from './pages/Documents'
+import ElderDetail from './pages/ElderDetail'
+import Elders from './pages/Elders'
+import Login from './pages/Login'
+import Vitals from './pages/Vitals'
+
+function PrivateRoute({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, loading } = useAuth()
+  if (loading) return <div className="p-10">加载中...</div>
+  return isAuthenticated ? <>{children}</> : <Navigate to="/login" replace />
+}
+
+function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route
+        path="/*"
+        element={
+          <PrivateRoute>
+            <Layout />
+          </PrivateRoute>
+        }
+      >
+        <Route index element={<Dashboard />} />
+        <Route path="elders" element={<Elders />} />
+        <Route path="elders/:id" element={<ElderDetail />} />
+        <Route path="elders/:id/vitals" element={<Vitals />} />
+        <Route path="assessments" element={<Assessments />} />
+        <Route path="diet-plans" element={<DietPlans />} />
+        <Route path="alerts" element={<Alerts />} />
+        <Route path="documents" element={<Documents />} />
+        <Route path="chat" element={<Chat />} />
+      </Route>
+    </Routes>
+  )
+}
+
+export default App
