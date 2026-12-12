@@ -1,15 +1,15 @@
 # syntax=docker/dockerfile:1
 FROM python:3.11-slim AS builder
 
+ARG PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends gcc libpq-dev && rm -rf /var/lib/apt/lists/*
 COPY backend/pyproject.toml ./
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -e ".[postgres]"
+# psycopg[binary] 自带 libpq，无需 apt 安装 gcc/libpq-dev
+RUN pip install --no-cache-dir --upgrade pip -i ${PIP_INDEX_URL} && \
+    pip install --no-cache-dir -e ".[postgres]" -i ${PIP_INDEX_URL}
 
 FROM python:3.11-slim
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends libpq5 && rm -rf /var/lib/apt/lists/*
 COPY --from=builder /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
 COPY --from=builder /usr/local/bin /usr/local/bin
 COPY backend/ ./
