@@ -14,7 +14,19 @@ import Vitals from './pages/Vitals'
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, loading } = useAuth()
-  if (loading) return <div className="p-10">加载中...</div>
+  if (loading) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4">
+        <div className="relative flex h-16 w-16 items-center justify-center">
+          <div className="absolute inset-0 animate-spin rounded-full border border-cyan-400/20 border-t-cyan-300" />
+          <span className="glow-dot" />
+        </div>
+        <div className="font-mono text-[10px] tracking-[0.24em] text-cyan-300/60">
+          INITIALIZING CONSOLE…
+        </div>
+      </div>
+    )
+  }
   return isAuthenticated ? <>{children}</> : <Navigate to="/login" replace />
 }
 

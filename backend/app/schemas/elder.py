@@ -90,6 +90,7 @@ class ElderOut(BaseModel):
     dietary_restrictions: list[str]
     swallowing_risk: str
     special_care_notes: str | None
+    public_summary: str | None
     latest_risk_level: str | None
     version: int
     created_at: datetime

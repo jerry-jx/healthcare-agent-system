@@ -62,6 +62,7 @@ class AssessmentCreate(BaseModel):
 class AssessmentOut(BaseModel):
     id: str
     elder_id: str
+    elder_name: str | None = None
     risk_level: str
     risk_summary: str
     abnormal_metrics: list
@@ -94,6 +95,7 @@ class DietPlanCreate(BaseModel):
 class DietPlanOut(BaseModel):
     id: str
     elder_id: str
+    elder_name: str | None = None
     assessment_id: str | None
     plan_days: int
     plan: list
@@ -124,6 +126,7 @@ class AlertOut(BaseModel):
     id: str
     alert_no: str
     elder_id: str
+    elder_name: str | None = None
     assessment_id: str
     risk_summary: str
     status: str

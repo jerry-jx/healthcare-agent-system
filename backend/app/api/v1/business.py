@@ -57,6 +57,30 @@ def _paged_count(session: Session, stmt) -> int:
     return session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
 
 
+def _elder_name_map(db: Session, elder_ids: set[str]) -> dict[str, str]:
+    """批量查询老人姓名，避免列表接口 N+1 查询。"""
+    if not elder_ids:
+        return {}
+    rows = db.execute(select(Elder.id, Elder.name).where(Elder.id.in_(elder_ids))).all()
+    return {elder_id: name for elder_id, name in rows}
+
+
+def _with_elder_names(db: Session, rows, schema):
+    names = _elder_name_map(db, {row.elder_id for row in rows})
+    result = []
+    for row in rows:
+        out = schema.model_validate(row, from_attributes=True)
+        out.elder_name = names.get(row.elder_id)
+        result.append(out)
+    return result
+
+
+def _with_elder_name(db: Session, obj, schema):
+    out = schema.model_validate(obj, from_attributes=True)
+    out.elder_name = _elder_name_map(db, {obj.elder_id}).get(obj.elder_id)
+    return out
+
+
 def _alert_checked(db: Session, user, alert_id: str) -> AlertEvent:
     event = db.get(AlertEvent, alert_id)
     if event is None or event.org_id != user.org_id:
@@ -261,7 +285,7 @@ async def create_assessment(
 
     with get_session_factory()() as session:
         obj = session.get(HealthAssessment, assessment["id"])
-        return AssessmentOut.model_validate(obj, from_attributes=True)
+        return _with_elder_name(session, obj, AssessmentOut)
 
 
 @router.get("/assessments", response_model=PageData[AssessmentOut])
@@ -281,7 +305,7 @@ def list_assessments(
         .offset((page - 1) * page_size).limit(page_size)
     ).all()
     return PageData(
-        items=[AssessmentOut.model_validate(r, from_attributes=True) for r in rows],
+        items=_with_elder_names(db, rows, AssessmentOut),
         meta=PageMeta(page=page, page_size=page_size, total=total),
     )
 
@@ -293,7 +317,7 @@ def get_assessment(assessment_id: str, user: CurrentUser, db: Session = Depends(
         raise NotFound("评估记录不存在")
     if user.role == "FAMILY":
         raise PermissionDenied("家属无权查看完整评估")
-    return AssessmentOut.model_validate(obj, from_attributes=True)
+    return _with_elder_name(db, obj, AssessmentOut)
 
 
 # ---------- 膳食 ----------
@@ -326,7 +350,28 @@ async def create_diet_plan(
 
     with get_session_factory()() as session:
         obj = session.get(DietPlan, plan["id"])
-        return DietPlanOut.model_validate(obj, from_attributes=True)
+        return _with_elder_name(session, obj, DietPlanOut)
+
+
+@router.get("/diet-plans", response_model=PageData[DietPlanOut])
+def list_diet_plans(
+    user: CurrentUser,
+    db: Session = Depends(get_db),
+    elder_id: str | None = None,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+):
+    stmt = select(DietPlan).where(DietPlan.org_id == user.org_id)
+    if elder_id:
+        stmt = stmt.where(DietPlan.elder_id == elder_id)
+    total = _paged_count(db, stmt)
+    rows = db.scalars(
+        stmt.order_by(DietPlan.created_at.desc()).offset((page - 1) * page_size).limit(page_size)
+    ).all()
+    return PageData(
+        items=_with_elder_names(db, rows, DietPlanOut),
+        meta=PageMeta(page=page, page_size=page_size, total=total),
+    )
 
 
 @router.get("/diet-plans/{plan_id}", response_model=DietPlanOut)
@@ -336,7 +381,7 @@ def get_diet_plan(plan_id: str, user: CurrentUser, db: Session = Depends(get_db)
         raise NotFound("膳食计划不存在")
     if user.role == "FAMILY":
         raise PermissionDenied("家属无权查看膳食计划")
-    return DietPlanOut.model_validate(obj, from_attributes=True)
+    return _with_elder_name(db, obj, DietPlanOut)
 
 
 @router.post("/diet-plans/{plan_id}/review")
@@ -383,7 +428,7 @@ def list_alerts(
         stmt.order_by(AlertEvent.created_at.desc()).offset((page - 1) * page_size).limit(page_size)
     ).all()
     return PageData(
-        items=[AlertOut.model_validate(r, from_attributes=True) for r in rows],
+        items=_with_elder_names(db, rows, AlertOut),
         meta=PageMeta(page=page, page_size=page_size, total=total),
     )
 
@@ -391,7 +436,7 @@ def list_alerts(
 @router.get("/alerts/{alert_id}", response_model=AlertOut)
 def get_alert(alert_id: str, user: CurrentUser, db: Session = Depends(get_db)):
     event = _alert_checked(db, user, alert_id)
-    return AlertOut.model_validate(event, from_attributes=True)
+    return _with_elder_name(db, event, AlertOut)
 
 
 @router.post("/alerts/{alert_id}/review", response_model=AlertOut)
@@ -408,7 +453,7 @@ def review_alert_endpoint(
     write_audit(db, org_id=user.org_id, user_id=user.id, action=f"alert_{body.action}",
                 resource_type="alert_event", resource_id=alert_id,
                 detail={"comment": body.comment})
-    return AlertOut.model_validate(event, from_attributes=True)
+    return _with_elder_name(db, event, AlertOut)
 
 
 @router.post("/alerts/{alert_id}/resume-run", response_model=AlertOut)
@@ -443,7 +488,7 @@ async def resume_alert_run(
                     detail={"error": str(exc)[:200]})
     db.expire_all()
     event = db.get(AlertEvent, alert_id)
-    return AlertOut.model_validate(event, from_attributes=True)
+    return _with_elder_name(db, event, AlertOut)
 
 
 @router.post("/alerts/{alert_id}/close", response_model=AlertOut)
@@ -457,7 +502,7 @@ def close_alert(
     event = close_alert(db, user, alert_id)
     write_audit(db, org_id=user.org_id, user_id=user.id, action="alert_closed",
                 resource_type="alert_event", resource_id=alert_id)
-    return AlertOut.model_validate(event, from_attributes=True)
+    return _with_elder_name(db, event, AlertOut)
 
 
 # ---------- 通知 ----------
