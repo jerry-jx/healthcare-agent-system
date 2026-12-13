@@ -340,6 +340,146 @@ body {
     height: 1px;
     background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.35), transparent);
   }
+
+  /* HUD 四角装饰 —— 用 8 段背景线模拟四角括号 */
+  .hud-border {
+    position: relative;
+  }
+
+  .hud-border::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    opacity: 0.75;
+    background:
+      linear-gradient(var(--cyan), var(--cyan)) top left / 18px 2px no-repeat,
+      linear-gradient(var(--cyan), var(--cyan)) top left / 2px 18px no-repeat,
+      linear-gradient(var(--cyan), var(--cyan)) top right / 18px 2px no-repeat,
+      linear-gradient(var(--cyan), var(--cyan)) top right / 2px 18px no-repeat,
+      linear-gradient(var(--cyan), var(--cyan)) bottom left / 18px 2px no-repeat,
+      linear-gradient(var(--cyan), var(--cyan)) bottom left / 2px 18px no-repeat,
+      linear-gradient(var(--cyan), var(--cyan)) bottom right / 18px 2px no-repeat,
+      linear-gradient(var(--cyan), var(--cyan)) bottom right / 2px 18px no-repeat;
+  }
+
+  .hud-border:hover::before {
+    opacity: 1;
+    filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.6));
+  }
+
+  /* 状态脉冲波纹 */
+  .pulse-ring {
+    position: relative;
+  }
+
+  .pulse-ring::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    opacity: 0.7;
+    animation: pulse-ring 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+
+  @keyframes pulse-ring {
+    0% {
+      transform: scale(0.6);
+      opacity: 0.7;
+    }
+    100% {
+      transform: scale(2.4);
+      opacity: 0;
+    }
+  }
+
+  /* 数据流光条 */
+  .shimmer-bar {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .shimmer-bar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.35),
+      transparent
+    );
+    transform: translateX(-100%);
+    animation: shimmer-bar 2.4s ease-in-out infinite;
+  }
+
+  @keyframes shimmer-bar {
+    0% {
+      transform: translateX(-100%);
+    }
+    60%,
+    100% {
+      transform: translateX(120%);
+    }
+  }
+
+  /* 浮动粒子 */
+  .particle {
+    position: absolute;
+    border-radius: 999px;
+    pointer-events: none;
+    animation: float-particle linear infinite;
+  }
+
+  @keyframes float-particle {
+    0% {
+      transform: translateY(0) translateX(0);
+      opacity: 0;
+    }
+    10% {
+      opacity: 0.8;
+    }
+    90% {
+      opacity: 0.8;
+    }
+    100% {
+      transform: translateY(-120px) translateX(20px);
+      opacity: 0;
+    }
+  }
+
+  /* 旋转轨道 */
+  .orbit-dot {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform-origin: 0 0;
+  }
+
+  /* 文字渐变流动 */
+  .text-gradient-flow {
+    background-size: 200% auto;
+    animation: text-gradient-flow 4s linear infinite;
+  }
+
+  @keyframes text-gradient-flow {
+    to {
+      background-position: 200% center;
+    }
+  }
+
+  /* 环形绘制 */
+  .ring-draw {
+    animation: ring-draw 1.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes ring-draw {
+    from {
+      stroke-dashoffset: var(--circ, 326);
+    }
+  }
 }
 
 @layer utilities {
@@ -357,6 +497,26 @@ body {
   .mask-fade-b {
     mask-image: linear-gradient(to bottom, black 55%, transparent 100%);
   }
+
+  .neon-text {
+    text-shadow:
+      0 0 8px rgba(103, 232, 249, 0.9),
+      0 0 22px rgba(34, 211, 238, 0.55);
+  }
+
+  .neon-text-violet {
+    text-shadow:
+      0 0 8px rgba(196, 181, 253, 0.9),
+      0 0 22px rgba(167, 139, 250, 0.5);
+  }
+
+  .bg-circuit {
+    background-image:
+      radial-gradient(circle, rgba(34, 211, 238, 0.25) 1px, transparent 1px),
+      linear-gradient(rgba(34, 211, 238, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(34, 211, 238, 0.06) 1px, transparent 1px);
+    background-size: 16px 16px, 32px 32px, 32px 32px;
+  }
 }
 
 @keyframes pulse-dot {
@@ -368,6 +528,22 @@ body {
   50% {
     opacity: 0.45;
     transform: scale(0.8);
+  }
+}
+
+@keyframes marquee-x {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  animation: marquee-x 22s linear infinite;
+}
+
+@keyframes orbit-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
